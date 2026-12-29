@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `MERGE_SUMMARY_INTO_NOTES` setting: writes one page per image (summary, then notes,
+  then the embedded image) instead of separate transcription and summary files. Off by
+  default. `aggregate-actions` and `aggregate-insights` read both formats
 - Vertical segmentation for tall images: pages taller than `SEGMENT_MAX_HEIGHT`
   (2200px) are split into full-resolution overlapping strips, OCR'd separately,
   and stitched back together so tall notes are no longer downsampled to illegibility

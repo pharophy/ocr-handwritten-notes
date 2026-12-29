@@ -1,6 +1,9 @@
 import { createAIProvider, AIProvider } from './aiProvider';
 import { loadHandwritingReference, loadAIProviderConfig } from './handwritingReference';
 
+/** Returned instead of a summary when generation fails. */
+export const SUMMARY_ERROR = 'Error generating summary.';
+
 // Cache the AI provider
 let cachedProvider: AIProvider | null = null;
 
@@ -70,6 +73,6 @@ Meeting Transcript:
     return response.content || 'no summary';
   } catch (e: any) {
     console.error('❌ Summary generation failed:', e.message);
-    return 'Error generating summary.';
+    return SUMMARY_ERROR;
   }
 }

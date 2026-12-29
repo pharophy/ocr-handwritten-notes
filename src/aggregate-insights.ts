@@ -3,6 +3,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import dotenv from 'dotenv';
 import { getPrimaryMonitoredFolder } from './config';
+import { SECTION_LABELS, findSummaryFiles, meetingNameFrom } from './meetingPage';
 
 dotenv.config();
 
@@ -51,7 +52,6 @@ const DECISION_KEYWORDS = ['finalized', 'resolved', 'approved', 'agreed', 'decid
 // Summary files write section labels either as Markdown headers ("### Summary")
 // or as plain "Label:" lines (older OCR output). Match both forms, and treat any
 // known label — in either form — as a section boundary.
-const SECTION_LABELS = ['Summary', 'Action Items', 'Key Learnings', 'Key Decisions', 'Tags'];
 const SECTION_BOUNDARY = new RegExp(
   `^(?:#{1,3}\\s+|(?:${SECTION_LABELS.join('|')})\\s*:)`,
   'i'
@@ -122,7 +122,7 @@ function isCompleted(text: string): boolean {
 async function extractMeetingInsights(filePath: string): Promise<MeetingInsight | null> {
   try {
     const content = await fs.readFile(filePath, 'utf-8');
-    const meetingName = path.basename(filePath).replace(/\s*-?\s*Summary and Actions\.md$/i, '');
+    const meetingName = meetingNameFrom(filePath);
     const date = parseMeetingDate(meetingName);
 
     // Extract all sections
@@ -447,34 +447,6 @@ function formatInsightsReport(insights: MeetingInsight[], metadata: ReportMetada
 }
 
 /**
- * Get all "Summary and Actions.md" files in the monitored folder
- */
-async function getSummaryFiles(folderPath: string): Promise<string[]> {
-  const summaryFiles: string[] = [];
-
-  async function scanDirectory(dirPath: string) {
-    try {
-      const entries = await fs.readdir(dirPath, { withFileTypes: true });
-
-      for (const entry of entries) {
-        const fullPath = path.join(dirPath, entry.name);
-
-        if (entry.isDirectory()) {
-          await scanDirectory(fullPath);
-        } else if (entry.name.match(/Summary and Actions\.md$/i)) {
-          summaryFiles.push(fullPath);
-        }
-      }
-    } catch (error: any) {
-      console.warn(`⚠️  Could not scan ${dirPath}: ${error.message}`);
-    }
-  }
-
-  await scanDirectory(folderPath);
-  return summaryFiles;
-}
-
-/**
  * Calculate date range string
  */
 function calculateDateRange(insights: MeetingInsight[]): string {
@@ -532,7 +504,7 @@ Examples:
   try {
     // Find all Summary and Actions files
     console.log(`🔍 Scanning: ${MONITORED_FOLDER}`);
-    const summaryFiles = await getSummaryFiles(MONITORED_FOLDER);
+    const summaryFiles = await findSummaryFiles(MONITORED_FOLDER);
     console.log(`   Found ${summaryFiles.length} summary files`);
     console.log('');
 

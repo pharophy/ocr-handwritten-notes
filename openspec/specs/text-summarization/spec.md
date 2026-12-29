@@ -45,8 +45,18 @@ The system SHALL allow users to skip summarization for specific images.
 The system SHALL write summaries to separate markdown files with descriptive naming.
 
 #### Scenario: Summary file creation
-- **WHEN** summarization is complete for an image named '[filename].[ext]'
+- **WHEN** summarization is complete for an image named '[filename].[ext]' and `MERGE_SUMMARY_INTO_NOTES` is not `true`
 - **THEN** the system SHALL create '[filename] - Summary and Actions.md' in the same directory
+
+#### Scenario: Merged meeting page
+- **WHEN** `MERGE_SUMMARY_INTO_NOTES` is `true`
+- **THEN** the system SHALL write a single '[filename].md' containing the summary sections, then a `## Notes` section with the transcription, then a `## Handwritten Notes` section embedding the source image
+- **AND** SHALL NOT create '[filename] - Summary and Actions.md'
+- **AND** SHALL record the OCR quality in frontmatter and print the validation report to the console instead of adding it to the page
+
+#### Scenario: Merged page without a summary
+- **WHEN** `MERGE_SUMMARY_INTO_NOTES` is `true` and no summary is generated
+- **THEN** the page SHALL contain the notes and image with no `## Summary` heading
 
 #### Scenario: Summary file linking
 - **WHEN** creating a summary file
