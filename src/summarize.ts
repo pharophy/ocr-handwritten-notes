@@ -56,12 +56,12 @@ export async function summarizeText(text: string): Promise<string> {
     const prompt = `You are an expert meeting assistant. Use the following meeting notes to produce a structured summary with 5 sections:
 
 - Summary: 3–5 sentence paragraph on key themes
-- Action Items: ONLY extract lines that explicitly start with "AI:" in the original notes. These are explicit action items. List them as bullet points. If there are no "AI:" lines in the notes, write "No explicit action items marked."
+- Action Items: ONLY extract lines marked "AI:" in the original notes. The marker can follow a bullet or indentation, as in "- AI: …" or "  - AI: …". These are explicit action items. List them as bullet points. If there are no "AI:" lines in the notes, write "No explicit action items marked."
 - Key Learnings: insights or takeaways
 - Key Decisions: only decisions the notes explicitly record as decided (for example "decided", "agreed", "decision:"). Do not restate discussion points, proposals, or open questions as decisions. If the notes record no explicit decision, write exactly: No explicit decisions recorded.
 - Tags: open-ended hashtags (e.g., #Growth, #Planning)
 
-IMPORTANT: For Action Items, you must ONLY use lines from the original notes that start with "AI:". Do not infer or generate action items from other content. The "AI:" prefix is an explicit marker for action items in the note-taking format.
+IMPORTANT: For Action Items, you must ONLY use lines from the original notes whose text, after any bullet or indentation, starts with "AI:". Do not infer or generate action items from other content. The "AI:" prefix is an explicit marker for action items in the note-taking format.
 
 Keep it clear and concise.
 

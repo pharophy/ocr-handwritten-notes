@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Comprehensive documentation audit and cleanup plan
 
 ### Changed
+- Summaries now pick up action items written as bullets (`- AI: …`). The prompt asked for
+  lines that start with `AI:`, so the model often reported none
 - OCR preprocessing now caps image width only (preserving aspect ratio) instead of
   forcing both width and height into a bounding box, which previously squished tall
   pages horizontally. Extracted as a shared `preprocessImageForOCR` helper used by both
