@@ -24,7 +24,7 @@ vi.mock('../src/summarize', async (importOriginal) => ({
 const { processImageFile } = await import('../src/pipeline');
 const { summarizeText, SUMMARY_ERROR } = await import('../src/summarize');
 const { validateOCROutput } = await import('../src/ocrValidator');
-const { normalizeSummarySections, isMergedMeetingPage } = await import('../src/meetingPage');
+const { normalizeSummarySections, isMergedMeetingPage, parseMeetingDate } = await import('../src/meetingPage');
 
 const SUMMARY = 'Summary:\nText.\n\nAction Items:\n- AI: Sam to send doc\n\nKey Learnings:\n- L\n\nKey Decisions:\n- D\n\nTags:\n#T';
 let dir: string;
@@ -111,4 +111,19 @@ describe('aggregation reads both formats', () => {
     expect(text).toContain('Kim to review');
     expect(text).toMatch(/From Sam 01-02$/m);
   }, 20000);
+});
+
+describe('meeting date from the note name', () => {
+  const jan6 = new Date(2027, 0, 6);
+  it.each([
+    ['2027-01-04 Sam', [2027, 0, 4]],
+    ['2025-11-03 Sam', [2025, 10, 3]],
+    ['Sam 12-30', [2026, 11, 30]],
+    ['Sam 01-04', [2027, 0, 4]],
+    ['Sam 01-15', [2027, 0, 15]],
+    ['Sam 3-17', [2026, 2, 17]],
+    ['Role 30-60 04-02', [2026, 3, 2]],
+  ])('%s', (name, [y, m, d]) => expect(parseMeetingDate(name, jan6)).toEqual(new Date(y, m, d)));
+
+  it('falls back to today without a date', () => expect(parseMeetingDate('Key points', jan6)).toEqual(jan6));
 });

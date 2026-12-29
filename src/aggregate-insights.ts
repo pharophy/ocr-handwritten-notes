@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import dotenv from 'dotenv';
 import { getPrimaryMonitoredFolder } from './config';
-import { SECTION_LABELS, findSummaryFiles, meetingNameFrom } from './meetingPage';
+import { SECTION_LABELS, findSummaryFiles, meetingNameFrom, parseMeetingDate } from './meetingPage';
 
 dotenv.config();
 
@@ -60,24 +60,6 @@ const SECTION_BOUNDARY = new RegExp(
 /** Regex matching a section's header in either "### Label" or "Label:" form. */
 function sectionHeader(label: string): RegExp {
   return new RegExp(`^(?:#{1,3}\\s*${label}|${label}\\s*:)`, 'i');
-}
-
-/**
- * Parse meeting date from filename
- */
-function parseMeetingDate(filename: string): Date {
-  // Try to extract date from filename like "Cosine 02-26" or "Meeting 03-17"
-  const match = filename.match(/(\d{1,2})-(\d{1,2})/);
-
-  if (match) {
-    const month = parseInt(match[1], 10) - 1; // 0-indexed
-    const day = parseInt(match[2], 10);
-    const year = new Date().getFullYear();
-    return new Date(year, month, day);
-  }
-
-  // Fallback to current date if no date in filename
-  return new Date();
 }
 
 /**
