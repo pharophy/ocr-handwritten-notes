@@ -3,6 +3,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import dotenv from 'dotenv';
 import { getPrimaryMonitoredFolder } from './config';
+import { SECTION_LABELS, findSummaryFiles, meetingNameFrom } from './meetingPage';
 
 dotenv.config();
 
@@ -25,7 +26,6 @@ const COMPLETED_MARKERS = ['(Done)', '(done)', '[X]', '[x]'];
 // Summary files write section labels either as Markdown headers ("### Action Items")
 // or as plain "Label:" lines (older OCR output). Match both forms, and treat any
 // known label — in either form — as a section boundary.
-const SECTION_LABELS = ['Summary', 'Action Items', 'Key Learnings', 'Key Decisions', 'Tags'];
 const SECTION_BOUNDARY = new RegExp(
   `^(?:#{1,3}\\s+|(?:${SECTION_LABELS.join('|')})\\s*:)`,
   'i'
@@ -66,7 +66,7 @@ async function extractActionItems(filePath: string): Promise<ActionItem[]> {
         items.push({
           text: itemText,
           sourceFile: filePath,
-          meetingName: extractMeetingName(filePath)
+          meetingName: meetingNameFrom(filePath)
         });
       }
     }
@@ -76,15 +76,6 @@ async function extractActionItems(filePath: string): Promise<ActionItem[]> {
     console.warn(`⚠️  Could not read ${filePath}: ${error.message}`);
     return [];
   }
-}
-
-/**
- * Extract meeting name from file path
- */
-function extractMeetingName(filePath: string): string {
-  const basename = path.basename(filePath);
-  // Remove " - Summary and Actions.md" suffix
-  return basename.replace(/\s*-?\s*Summary and Actions\.md$/i, '');
 }
 
 /**
@@ -160,30 +151,6 @@ function groupBySourceFile(items: ActionItem[]): Record<string, ActionItem[]> {
 }
 
 /**
- * Get all "Summary and Actions.md" files in the monitored folder
- */
-async function getSummaryFiles(folderPath: string): Promise<string[]> {
-  const summaryFiles: string[] = [];
-
-  async function scanDirectory(dirPath: string) {
-    const entries = await fs.readdir(dirPath, { withFileTypes: true });
-
-    for (const entry of entries) {
-      const fullPath = path.join(dirPath, entry.name);
-
-      if (entry.isDirectory()) {
-        await scanDirectory(fullPath);
-      } else if (entry.name.match(/Summary and Actions\.md$/i)) {
-        summaryFiles.push(fullPath);
-      }
-    }
-  }
-
-  await scanDirectory(folderPath);
-  return summaryFiles;
-}
-
-/**
  * Main function - aggregate action items
  */
 async function aggregateActionItems() {
@@ -221,7 +188,7 @@ Examples:
   try {
     // Find all Summary and Actions files
     console.log(`🔍 Scanning: ${MONITORED_FOLDER}`);
-    const summaryFiles = await getSummaryFiles(MONITORED_FOLDER);
+    const summaryFiles = await findSummaryFiles(MONITORED_FOLDER);
     console.log(`   Found ${summaryFiles.length} summary files`);
     console.log('');
 

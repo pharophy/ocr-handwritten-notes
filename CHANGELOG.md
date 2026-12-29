@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `MERGE_SUMMARY_INTO_NOTES` setting: writes one page per image (summary, then notes,
+  then the embedded image) instead of separate transcription and summary files. Off by
+  default. `aggregate-actions` and `aggregate-insights` read both formats
 - Vertical segmentation for tall images: pages taller than `SEGMENT_MAX_HEIGHT`
   (2200px) are split into full-resolution overlapping strips, OCR'd separately,
   and stitched back together so tall notes are no longer downsampled to illegibility
@@ -18,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Comprehensive documentation audit and cleanup plan
 
 ### Changed
+- Summaries now pick up action items written as bullets (`- AI: …`). The prompt asked for
+  lines that start with `AI:`, so the model often reported none
 - OCR preprocessing now caps image width only (preserving aspect ratio) instead of
   forcing both width and height into a bounding box, which previously squished tall
   pages horizontally. Extracted as a shared `preprocessImageForOCR` helper used by both

@@ -1,7 +1,8 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { processHandwrittenImage, CONFIDENCE_TO_PERCENT, PERCENT_WHOLE_NUMBER } from './ocr';
-import { summarizeText, summaryInputFrom } from './summarize';
+import { summarizeText, summaryInputFrom, SUMMARY_ERROR } from './summarize';
+import { buildMeetingPage, mergeSummaryIntoNotes } from './meetingPage';
 import {
   validateOCROutput,
   formatValidationReport,
@@ -22,12 +23,13 @@ export interface PipelineOptions {
   validation: 'config' | 'on' | 'off';
   /** Run correction when validation found issues (still subject to ocrCorrection.mode). */
   correction: boolean;
-  /** Write a summary file (also skipped for '_nosum' files and very low validation confidence). */
+  /** Write a summary, as its own file or merged into the page (also skipped for '_nosum' files and very low validation confidence). */
   summarize: boolean;
 }
 
 export interface PipelineResult {
   ocrPath: string;
+  /** File holding the summary: equals ocrPath when merged, undefined when none was written. */
   summaryPath?: string;
   modelUsed: string;
   correctionCount: number;
@@ -98,6 +100,31 @@ export async function processImageFile(imagePath: string, options: PipelineOptio
 
   const wantsSummary = options.summarize && !baseName.includes('_nosum');
 
+  const confidentEnough = !validationReport || validationReport.overallConfidence >= validationConfig.skipSummarizationThreshold;
+
+  if (mergeSummaryIntoNotes()) {
+    let summary: string | undefined;
+    if (wantsSummary && confidentEnough) {
+      const result = await summarizeText(summaryInputFrom(finalText));
+      if (result && result !== 'no summary' && result !== SUMMARY_ERROR) summary = result;
+      else console.log(`⚠️  ${imageName} - no summary generated; page written without one`);
+    } else if (wantsSummary) {
+      console.log(`⏭ Skipping summarization for ${imageName} (OCR quality too low)`);
+    }
+    if (validationReport?.hasIssues && validationConfig.appendReportOnIssues) {
+      // The merged page is meant to be shared, so the full report goes to the log instead.
+      console.log(formatValidationReport(validationReport));
+    }
+    await fs.writeFile(ocrPath, buildMeetingPage({
+      imageName,
+      transcription: finalText,
+      summary,
+      quality: validationReport ? Math.round(validationReport.overallConfidence * CONFIDENCE_TO_PERCENT) : undefined,
+      criticalIssues: validationReport?.issueCount.critical,
+    }), 'utf8');
+    return { ocrPath, summaryPath: summary ? ocrPath : undefined, modelUsed: ocrResult.modelUsed, correctionCount, validationReport };
+  }
+
   let ocrContent = `${ocrFileHeader(baseName, imageName, wantsSummary)}\n${finalText}`;
   if (validationReport?.hasIssues && validationConfig.appendReportOnIssues) {
     ocrContent += '\n\n---\n\n## OCR Validation Report\n\n';
@@ -106,7 +133,6 @@ export async function processImageFile(imagePath: string, options: PipelineOptio
   }
   await fs.writeFile(ocrPath, ocrContent, 'utf8');
 
-  const confidentEnough = !validationReport || validationReport.overallConfidence >= validationConfig.skipSummarizationThreshold;
   let writtenSummaryPath: string | undefined;
   if (wantsSummary && confidentEnough) {
     // Summaries are built from the final transcription only: never the link line,

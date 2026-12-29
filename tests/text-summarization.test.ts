@@ -86,7 +86,9 @@ Test decision.
       await summarizeText('test input');
 
       const callArgs = mockCreate.mock.calls[0][0];
-      expect(callArgs.messages[0].content).toContain('ONLY extract lines that explicitly start with "AI:"');
+      expect(callArgs.messages[0].content).toContain('ONLY extract lines marked "AI:"');
+      // Bulleted markers count: "starts with AI:" alone made models skip "- AI: …" lines.
+      expect(callArgs.messages[0].content).toContain('"- AI: …"');
     });
 
     it('Scenario: Key learnings section - should extract insights and takeaways', async () => {

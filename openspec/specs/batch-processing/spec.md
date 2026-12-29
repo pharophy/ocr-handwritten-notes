@@ -60,14 +60,14 @@ The system SHALL generate markdown output files in the same directory as source 
 - **THEN** the system SHALL create '[filename].md' containing the transcription in the same directory as the source image
 
 #### Scenario: Summary output file creation
-- **WHEN** summarization completes for '[filename].[ext]' and '_nosum' is not in the filename
+- **WHEN** summarization completes for '[filename].[ext]' and '_nosum' is not in the filename, with `MERGE_SUMMARY_INTO_NOTES` not `true`
 - **THEN** the system SHALL create '[filename] - Summary and Actions.md' in the same directory as the source image
 
 ### Requirement: Output file metadata
 The system SHALL include navigation links in generated output files.
 
 #### Scenario: OCR file links
-- **WHEN** creating an OCR output file
+- **WHEN** creating an OCR output file with `MERGE_SUMMARY_INTO_NOTES` not `true`
 - **THEN** the first line SHALL contain markdown links to the summary file and original image file
 
 #### Scenario: Summary file links

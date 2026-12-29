@@ -74,6 +74,16 @@ MONITORED_FOLDERS=/path/to/notes;/path/to/other-notes
 
 Batch OCR scans every configured folder. Aggregation commands use the first configured folder for their default output path.
 
+## Merged Meeting Page
+
+```env
+MERGE_SUMMARY_INTO_NOTES=true
+```
+
+Writes one `<name>.md` per image instead of a transcription file and a `<name> - Summary and Actions.md` file. The page holds the summary sections, then `## Notes`, then `## Handwritten Notes` with the source image embedded. The OCR quality score goes in frontmatter, and the full validation report prints to the console.
+
+If no summary is generated, the page is still written without a `## Summary` heading. The default is `false`. Both aggregation commands read either format.
+
 ## OCR Fallback
 
 ```env
