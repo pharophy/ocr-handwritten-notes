@@ -102,3 +102,30 @@ export function meetingNameFrom(filePath: string): string {
     .replace(/\s*-?\s*Summary and Actions\.md$/i, '')
     .replace(/\.md$/i, '');
 }
+
+/** Notes may be titled for a meeting up to this many days ahead. */
+const MAX_DAYS_AHEAD = 14;
+
+/**
+ * Meeting date from a note name. A full date ("2027-01-04 Sam") is used as written.
+ * "Sam 12-30" has no year, so take the latest one that is not more than MAX_DAYS_AHEAD
+ * away: a December note read in January belongs to the previous year. Falls back to today.
+ */
+export function parseMeetingDate(name: string, today: Date = new Date()): Date {
+  const build = (year: number, month: number, day: number): Date | null => {
+    const date = new Date(year, month - 1, day);
+    return date.getMonth() === month - 1 && date.getDate() === day ? date : null;
+  };
+  const full = name.match(/(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)/);
+  const fullDate = full && build(+full[1], +full[2], +full[3]);
+  if (fullDate) return fullDate;
+
+  const latest = new Date(today.getFullYear(), today.getMonth(), today.getDate() + MAX_DAYS_AHEAD);
+  for (const [, month, day] of name.matchAll(/(?<!\d)(\d{1,2})-(\d{1,2})(?!\d)/g)) {
+    for (const year of [today.getFullYear() + 1, today.getFullYear(), today.getFullYear() - 1]) {
+      const date = build(year, +month, +day);
+      if (date && date <= latest) return date;
+    }
+  }
+  return today;
+}

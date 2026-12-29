@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Comprehensive documentation audit and cleanup plan
 
 ### Changed
+- `aggregate-insights` reads full dates in note names (`2027-01-04 Sam`), and places `MM-DD`
+  names in the latest matching year instead of always the current one
 - Summaries now pick up action items written as bullets (`- AI: …`). The prompt asked for
   lines that start with `AI:`, so the model often reported none
 - OCR preprocessing now caps image width only (preserving aspect ratio) instead of
